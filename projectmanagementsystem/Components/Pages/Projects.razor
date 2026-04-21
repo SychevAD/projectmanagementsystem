@@ -1,0 +1,201 @@
+﻿@page "/projects"
+@page "/projects/add"
+@page "/projects/edit/{Id:int}"
+@using ProjectManagementSystem.Data
+@using ProjectManagementSystem.Services
+@inject ProjectService ProjectService
+@inject NavigationManager Navigation
+
+<h1 class="mb-4">📋 Проекты</h1>
+
+@if (IsFormMode)
+{
+    <div class="card">
+        <div class="card-body">
+            <div class="mb-3">
+                <label>Название</label>
+                <input class="form-control" @bind="_project.Name" />
+            </div>
+            <div class="mb-3">
+                <label>Описание</label>
+                <textarea class="form-control" @bind="_project.Description"></textarea>
+            </div>
+            <div class="mb-3">
+                <label>Дата начала</label>
+                <input type="date" class="form-control"
+                       value="@(_project.StartDate.ToString("yyyy-MM-dd"))"
+                       @onchange="OnStartDateChange" />
+            </div>
+            <div class="mb-3">
+                <label>Дата окончания</label>
+                <input type="date" class="form-control"
+                       value="@(_project.EndDate?.ToString("yyyy-MM-dd") ?? "")"
+                       @onchange="OnEndDateChange" />
+            </div>
+            <div class="mb-3">
+                <label>Статус</label>
+                <select class="form-select" @bind="_project.Status">
+                    <option>Активный</option>
+                    <option>Завершен</option>
+                    <option>Отложен</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" @onclick="Save">Сохранить</button>
+            <button class="btn btn-secondary" @onclick="Cancel">Отмена</button>
+        </div>
+    </div>
+}
+else
+{
+    <div class="mb-3">
+        <button class="btn btn-success" @onclick="GoToAdd">+ Новый проект</button>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Название</th>
+                        <th>Статус</th>
+                        <th>Прогресс</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in ProjectService.GetAllProjects())
+                    {
+                        <tr>
+                            <td><strong>@p.Name</strong><br /><small>@p.Description</small></td>
+                            <td><span class="badge bg-@(p.Status=="Активный"?"success":"secondary")">@p.Status</span></td>
+                            <td>
+                                <div class="progress" style="height: 6px; width: 100px;">
+                                    <div class="progress-bar" style="width: @p.Progress%"></div>
+                                </div>
+                                @p.Progress.ToString("F0")%
+                            </td>
+                            <td>
+                                <a href="/projects/edit/@p.Id" class="btn btn-sm btn-primary">✏️</a>
+                                <button class="btn btn-sm btn-danger" @onclick="() => Delete(p.Id)">🗑️</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Project _project = new();
+    private bool IsFormMode => Navigation.Uri.Contains("/add") || Navigation.Uri.Contains("/edit");
+
+    protected override void OnParametersSet()
+    {
+        if (Id > 0)
+        {
+            var p = ProjectService.GetProject(Id);
+            if (p != null) _project = p;
+        }
+        else
+        {
+            _project = new Project();
+        }
+    }
+
+    private void OnStartDateChange(ChangeEventArgs e)
+    {
+        try
+        {
+            if (e.Value != null && !string.IsNullOrEmpty(e.Value.ToString()))
+            {
+                if (DateTime.TryParse(e.Value.ToString(), out DateTime parsedDate))
+                {
+                    // Проверяем допустимый год (между 2000 и 2100)
+                    if (parsedDate.Year >= 2000 && parsedDate.Year <= 2100)
+                    {
+                        _project.StartDate = parsedDate;
+                    }
+                    else
+                    {
+                        // Если год некорректный, используем текущую дату
+                        _project.StartDate = DateTime.Now;
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // В случае ошибки оставляем текущую дату
+            _project.StartDate = DateTime.Now;
+        }
+        StateHasChanged();
+    }
+
+    private void OnEndDateChange(ChangeEventArgs e)
+    {
+        try
+        {
+            if (e.Value != null && !string.IsNullOrEmpty(e.Value.ToString()))
+            {
+                if (DateTime.TryParse(e.Value.ToString(), out DateTime parsedDate))
+                {
+                    // Проверяем допустимый год (между 2000 и 2100)
+                    if (parsedDate.Year >= 2000 && parsedDate.Year <= 2100)
+                    {
+                        _project.EndDate = parsedDate;
+                    }
+                    else
+                    {
+                        _project.EndDate = null;
+                    }
+                }
+                else
+                {
+                    _project.EndDate = null;
+                }
+            }
+            else
+            {
+                _project.EndDate = null;
+            }
+        }
+        catch
+        {
+            _project.EndDate = null;
+        }
+        StateHasChanged();
+    }
+
+    private void GoToAdd()
+    {
+        Navigation.NavigateTo("/projects/add");
+    }
+
+    private void Save()
+    {
+        // Дополнительная проверка перед сохранением
+        if (string.IsNullOrWhiteSpace(_project.Name))
+        {
+            return;
+        }
+
+        if (Id > 0)
+            ProjectService.UpdateProject(_project);
+        else
+            ProjectService.AddProject(_project);
+        Navigation.NavigateTo("/projects");
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/projects");
+    }
+
+    private void Delete(int id)
+    {
+        ProjectService.DeleteProject(id);
+        Navigation.NavigateTo("/projects");
+    }
+}

@@ -1,0 +1,32 @@
+﻿@page "/reports"
+@using ProjectManagementSystem.Services
+@inject ReportService ReportService
+
+<h1 class="mb-4">📊 Отчеты</h1>
+
+<div class="row">
+    @foreach (var report in ReportService.GetAllProjectsReports())
+    {
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5>@report.GetType().GetProperty("ProjectName")?.GetValue(report, null)</h5>
+                </div>
+                <div class="card-body">
+                    <div class="progress mb-2" style="height: 20px;">
+                        <div class="progress-bar bg-success" style="width: @report.GetType().GetProperty("Progress")?.GetValue(report, null)%">
+                            @report.GetType().GetProperty("Progress")?.GetValue(report, null)%
+                        </div>
+                    </div>
+                    <p>Всего задач: @report.GetType().GetProperty("TotalTasks")?.GetValue(report, null)</p>
+                    <p>Выполнено: @report.GetType().GetProperty("CompletedTasks")?.GetValue(report, null)</p>
+                    <p>В работе: @report.GetType().GetProperty("InProgressTasks")?.GetValue(report, null)</p>
+                    <p>Просрочено: @report.GetType().GetProperty("OverdueTasks")?.GetValue(report, null)</p>
+                    <div class="alert alert-info">
+                        <strong>Итог:</strong> @report.GetType().GetProperty("Summary")?.GetValue(report, null)
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

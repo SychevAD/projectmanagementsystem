@@ -1,0 +1,74 @@
+﻿@page "/team"
+@using ProjectManagementSystem.Data
+@using ProjectManagementSystem.Services
+@inject ProjectService ProjectService
+
+<h1 class="mb-4">👥 Команда</h1>
+
+<div class="mb-3">
+    <button class="btn btn-success" @onclick="ShowAddForm">+ Добавить участника</button>
+</div>
+
+@if (_showForm)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="mb-3">
+                <label>Имя</label>
+                <input class="form-control" @bind="_newMember.Name" />
+            </div>
+            <div class="mb-3">
+                <label>Email</label>
+                <input class="form-control" @bind="_newMember.Email" />
+            </div>
+            <div class="mb-3">
+                <label>Роль</label>
+                <input class="form-control" @bind="_newMember.Role" />
+            </div>
+            <button class="btn btn-primary" @onclick="AddMember">Добавить</button>
+            <button class="btn btn-secondary" @onclick="HideForm">Отмена</button>
+        </div>
+    </div>
+}
+
+<div class="row">
+    @foreach (var member in ProjectService.GetAllMembers())
+    {
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5>@member.Name</h5>
+                    <p class="text-muted">@member.Role</p>
+                    <p><small>@member.Email</small></p>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool _showForm = false;
+    private TeamMember _newMember = new();
+
+    private void ShowAddForm()
+    {
+        _showForm = true;
+    }
+
+    private void HideForm()
+    {
+        _showForm = false;
+        _newMember = new TeamMember();
+    }
+
+    private void AddMember()
+    {
+        if (!string.IsNullOrWhiteSpace(_newMember.Name))
+        {
+            ProjectService.AddMember(_newMember);
+            _newMember = new TeamMember();
+            _showForm = false;
+            StateHasChanged();
+        }
+    }
+}

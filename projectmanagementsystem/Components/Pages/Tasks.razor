@@ -1,0 +1,189 @@
+﻿@page "/tasks"
+@page "/tasks/add"
+@page "/tasks/edit/{Id:int}"
+@using ProjectManagementSystem.Data
+@using ProjectManagementSystem.Services
+@inject ProjectService ProjectService
+@inject NavigationManager Navigation
+
+<h1 class="mb-4">✅ Задачи</h1>
+
+@if (IsFormMode)
+{
+    <div class="card">
+        <div class="card-body">
+            <div class="mb-3">
+                <label>Название</label>
+                <input class="form-control" @bind="_task.Title" />
+            </div>
+            <div class="mb-3">
+                <label>Описание</label>
+                <textarea class="form-control" @bind="_task.Description"></textarea>
+            </div>
+            <div class="mb-3">
+                <label>Проект</label>
+                <select class="form-select" @bind="_task.ProjectId">
+                    @foreach (var p in ProjectService.GetAllProjects())
+                    {
+                        <option value="@p.Id">@p.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-3">
+                <label>Исполнитель</label>
+                <select class="form-select" @bind="_task.AssignedToId">
+                    @foreach (var m in ProjectService.GetAllMembers())
+                    {
+                        <option value="@m.Id">@m.Name (@m.Role)</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-3">
+                <label>Статус</label>
+                <select class="form-select" @bind="_task.Status">
+                    <option>Новая</option>
+                    <option>В работе</option>
+                    <option>Завершена</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label>Приоритет</label>
+                <select class="form-select" @bind="_task.Priority">
+                    <option>Низкий</option>
+                    <option>Средний</option>
+                    <option>Высокий</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label>Срок выполнения</label>
+                <input type="date" class="form-control"
+                       value="@(_task.DueDate?.ToString("yyyy-MM-dd") ?? "")"
+                       @onchange="OnDueDateChange" />
+            </div>
+            <button class="btn btn-primary" @onclick="Save">Сохранить</button>
+            <button class="btn btn-secondary" @onclick="Cancel">Отмена</button>
+        </div>
+    </div>
+}
+else
+{
+    <div class="mb-3">
+        <button class="btn btn-success" @onclick="GoToAdd">+ Новая задача</button>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Задача</th>
+                        <th>Проект</th>
+                        <th>Исполнитель</th>
+                        <th>Статус</th>
+                        <th>Срок</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in ProjectService.GetAllTasks())
+                    {
+                        <tr class="@(t.IsOverdue ? "table-warning" : "")">
+                            <td><strong>@t.Title</strong><br /><small>@t.Description</small></td>
+                            <td>@(ProjectService.GetProject(t.ProjectId)?.Name ?? "-")</td>
+                            <td>@(ProjectService.GetMember(t.AssignedToId)?.Name ?? "-")</td>
+                            <td><span class="badge bg-@(t.Status=="Завершена"?"success":"warning")">@t.Status</span></td>
+                            <td>@(t.DueDate?.ToString("dd.MM.yyyy") ?? "-")</td>
+                            <td>
+                                <a href="/tasks/edit/@t.Id" class="btn btn-sm btn-primary">✏️</a>
+                                <button class="btn btn-sm btn-danger" @onclick="() => Delete(t.Id)">🗑️</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private TaskItem _task = new();
+    private bool IsFormMode => Navigation.Uri.Contains("/add") || Navigation.Uri.Contains("/edit");
+
+    protected override void OnParametersSet()
+    {
+        if (Id > 0)
+        {
+            var t = ProjectService.GetTask(Id);
+            if (t != null) _task = t;
+        }
+        else
+        {
+            _task = new TaskItem();
+        }
+    }
+
+    private void OnDueDateChange(ChangeEventArgs e)
+    {
+        try
+        {
+            if (e.Value != null && !string.IsNullOrEmpty(e.Value.ToString()))
+            {
+                if (DateTime.TryParse(e.Value.ToString(), out DateTime parsedDate))
+                {
+                    if (parsedDate.Year >= 2000 && parsedDate.Year <= 2100)
+                    {
+                        _task.DueDate = parsedDate;
+                    }
+                    else
+                    {
+                        _task.DueDate = null;
+                    }
+                }
+                else
+                {
+                    _task.DueDate = null;
+                }
+            }
+            else
+            {
+                _task.DueDate = null;
+            }
+        }
+        catch
+        {
+            _task.DueDate = null;
+        }
+        StateHasChanged();
+    }
+
+    private void GoToAdd()
+    {
+        Navigation.NavigateTo("/tasks/add");
+    }
+
+    private void Save()
+    {
+        if (string.IsNullOrWhiteSpace(_task.Title))
+        {
+            return;
+        }
+
+        if (Id > 0)
+            ProjectService.UpdateTask(_task);
+        else
+            ProjectService.AddTask(_task);
+        Navigation.NavigateTo("/tasks");
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/tasks");
+    }
+
+    private void Delete(int id)
+    {
+        ProjectService.DeleteTask(id);
+        Navigation.NavigateTo("/tasks");
+    }
+}

@@ -1,0 +1,109 @@
+﻿@page "/"
+@using ProjectManagementSystem.Data
+@using ProjectManagementSystem.Services
+@inject ProjectService ProjectService
+@inject ReportService ReportService
+@inject NavigationManager Navigation
+
+<h1 class="mb-4">📊 Панель управления</h1>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center bg-primary text-white">
+            <div class="card-body">
+                <h3>@ProjectService.GetActiveProjectsCount()</h3>
+                <p>Активных проектов</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center bg-success text-white">
+            <div class="card-body">
+                <h3>@ProjectService.GetCompletedTasksCount()</h3>
+                <p>Выполненных задач</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center bg-warning text-white">
+            <div class="card-body">
+                <h3>@ProjectService.GetOverdueTasksCount()</h3>
+                <p>Просроченных задач</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center bg-info text-white">
+            <div class="card-body">
+                <h3>@ProjectService.GetAllProjects().Count(p => p.Status == "Завершен")</h3>
+                <p>Завершенных проектов</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5>Активные проекты</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    @foreach (var project in ProjectService.GetAllProjects().Where(p => p.Status == "Активный"))
+                    {
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6>@project.Name</h6>
+                                    <div class="progress" style="height: 6px; width: 200px;">
+                                        <div class="progress-bar bg-success" style="width: @project.Progress%"></div>
+                                    </div>
+                                    <small>@project.Progress.ToString("F0")% выполнено</small>
+                                </div>
+                                <a href="/projects" class="btn btn-sm btn-outline-primary">Подробнее</a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5>Быстрые действия</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-success" @onclick="CreateProject">
+                        ➕ Создать проект
+                    </button>
+                    <button class="btn btn-primary" @onclick="CreateTask">
+                        📝 Создать задачу
+                    </button>
+                    <button class="btn btn-info" @onclick="ViewReports">
+                        📊 Отчеты
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private void CreateProject()
+    {
+        Navigation.NavigateTo("/projects/add");
+    }
+
+    private void CreateTask()
+    {
+        Navigation.NavigateTo("/tasks/add");
+    }
+
+    private void ViewReports()
+    {
+        Navigation.NavigateTo("/reports");
+    }
+}
